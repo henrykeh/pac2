@@ -103,16 +103,16 @@ class Q1Agent(ValueEstimationAgent):
         """
         params = {
             "small": {
-                "gamma": 0.5,
-                "iterations": 100
+                "gamma": 0.9,
+                "iterations": 200
                 },
             "medium": {
-                "gamma": 0.5,
-                "iterations": 100
+                "gamma": 0.9,
+                "iterations": 200
             },
             "large": {
-                "gamma": 0.5,
-                "iterations": 100
+                "gamma": 0.9,
+                "iterations": 200
             }
         }
         return params[maze_size][param_name]
@@ -127,8 +127,29 @@ class Q1Agent(ValueEstimationAgent):
         - discount factor with self.discount
         - num of iteratons with self.iterations
         """
-        # "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        # Initialize values for all states to zero
+        self.values = util.Counter()
+
+        for i in range(self.iterations):
+            new_values = self.values.copy()
+            for state in self.MDP.getStates():
+                if self.MDP.isTerminal(state):
+                    continue
+
+                actions = self.MDP.getPossibleActions(state)
+                if not actions:
+                    continue
+
+                max_value = -float('inf')
+                for action in actions:
+                    q_value = 0
+                    transitions = self.MDP.getTransitionStatesAndProbs(state, action)
+                    for next_state, prob in transitions:
+                        reward = self.MDP.getReward(state, action, next_state)
+                        q_value += prob * (reward + self.discount * self.values[next_state])
+                    max_value = max(max_value, q_value)
+                new_values[state] = max_value
+            self.values = new_values
 
     
     def deriveActionFromLearntPolicy(self, state: tuple):
@@ -139,8 +160,25 @@ class Q1Agent(ValueEstimationAgent):
         If you used Value Iteration this will be derived from the values you compute
         If you use Policy Iteration this will come directly from the computed policy
         """
-        # "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        actions = self.MDP.getPossibleActions(state)
+        if not actions:
+            return None
+
+        best_action = None
+        max_q_value = -float('inf')
+
+        for action in actions:
+            q_value = 0
+            transitions = self.MDP.getTransitionStatesAndProbs(state, action)
+            for next_state, prob in transitions:
+                reward = self.MDP.getReward(state, action, next_state)
+                q_value += prob * (reward + self.discount * self.values[next_state])
+
+            if q_value > max_q_value:
+                max_q_value = q_value
+                best_action = action
+
+        return best_action
 
 
     ################################ ANY OTHER CODE BELOW HERE ################################
