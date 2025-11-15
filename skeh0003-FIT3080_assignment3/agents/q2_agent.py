@@ -65,7 +65,7 @@ class Q2Agent(ReinforcementAgent):
 
         # *** YOUR CODE STARTS HERE ***
 
-        self.Qtable = None
+        self.Qtable = util.Counter()
 
         # *** YOUR CODE ENDS HERE ***
     
@@ -78,7 +78,7 @@ class Q2Agent(ReinforcementAgent):
 
         # *** YOUR CODE STARTS HERE ***
 
-        
+        pass
 
         # *** YOUR CODE ENDS HERE ***
 
@@ -108,16 +108,23 @@ class Q2Agent(ReinforcementAgent):
         """
 
         # *** YOUR CODE HERE ***
-        util.raiseNotDefined()
+        state_key = self._get_state(state)
+        next_state_key = self._get_state(nextState)
+
+        q_value = self.Qtable[(state_key, action)]
+        next_value = self._get_value(nextState)
+
+        new_q_value = q_value + self.alpha * (reward + self.discount * next_value - q_value)
+        self.Qtable[(state_key, action)] = new_q_value
 
     def getParams(self, param_name):
         """
         Add your parameters here 
         """
         params = {
-            "gamma": 0.5,
-            "epsilon": 0.5,
-            "alpha": 0.5
+            "gamma": 0.7,
+            "epsilon": 0.3,
+            "alpha": 0.2
         }
         return params[param_name]
 
@@ -139,6 +146,46 @@ class Q2Agent(ReinforcementAgent):
         """
         
         # *** YOUR CODE HERE ***
-        util.raiseNotDefined()
+        legal_actions = self.getLegalActions(state)
+        if not legal_actions:
+            return None
+
+        if util.flipCoin(self.epsilon):
+            return random.choice(legal_actions)
+        else:
+            best_action = None
+            max_q_value = -float('inf')
+            for action in legal_actions:
+                q_value = self._get_q_value(state, action)
+                if q_value > max_q_value:
+                    max_q_value = q_value
+                    best_action = action
+            return best_action
 
     ################################ ANY OTHER CODE BELOW HERE ################################
+    def _get_state(self, state: GameState):
+        """
+        Returns a representation of the state.
+        """
+        return (state.getPacmanPosition(), state.getGhostPositions()[0], tuple(state.getFood().asList()))
+
+    def _get_q_value(self, state: GameState, action: str):
+        """
+        Returns Q(state,action)
+        """
+        return self.Qtable[(self._get_state(state), action)]
+
+    def _get_value(self, state: GameState):
+        """
+        Returns max_action Q(state,action)
+        """
+        legal_actions = self.getLegalActions(state)
+        if not legal_actions:
+            return 0.0
+
+        max_q_value = -float('inf')
+        for action in legal_actions:
+            q_value = self._get_q_value(state, action)
+            if q_value > max_q_value:
+                max_q_value = q_value
+        return max_q_value
