@@ -117,6 +117,9 @@ def runTraining(args):
     # Save the model weights to file
     model.save(model_save_path)
 
+    if useValidation:
+        model.plot_accuracy()
+
     return model
 
 

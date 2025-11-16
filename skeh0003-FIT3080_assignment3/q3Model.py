@@ -20,7 +20,7 @@ import matplotlib.pyplot as plt
 import math
 import numpy as np
 from featureExtractors import FEATURE_NAMES
-import pickle
+import json
 
 
 class Q3Model:
@@ -70,6 +70,11 @@ class Q3Model:
         self.features_to_use = [feature_name_to_idx[feature_name] for feature_name in feature_names_to_use]
 
         # "*** YOUR CODE HERE ***"
+        self.weights = np.zeros(len(self.features_to_use) + 1)
+        self.learning_rate = 0.1
+        self.iterations = 1000
+        self.lambda_reg = 0.01
+        self.accuracy_history = []
 
 
     def predict(self, feature_vector):
@@ -85,7 +90,9 @@ class Q3Model:
             vector_to_classify = feature_vector
 
         # "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        # Add a bias term to the feature vector
+        vector_to_classify = np.insert(vector_to_classify, 0, 1)
+        return self._sigmoid(np.dot(self.weights, vector_to_classify))
 
     def selectBestAction(self, features_and_actions):
         """
@@ -93,7 +100,14 @@ class Q3Model:
         This method should return the best action based on what the model outputs for each feature vector
         """
         # "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        best_action = None
+        max_prob = -1
+        for action, features in features_and_actions.items():
+            prob = self.predict(features)
+            if prob > max_prob:
+                max_prob = prob
+                best_action = action
+        return best_action
 
     def evaluate(self, data, labels):
         """
@@ -113,7 +127,12 @@ class Q3Model:
         X_eval = data[:, self.features_to_use]
 
         # "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        predictions = []
+        for x in X_eval:
+            predictions.append(round(self.predict(x)))
+
+        accuracy = np.mean(predictions == labels)
+        return accuracy
 
 
     def train(self, trainingData, trainingLabels, validationData, validationLabels):
@@ -134,18 +153,50 @@ class Q3Model:
             X_validate = validationData[:, self.features_to_use]
 
         # "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        X_train = np.insert(X_train, 0, 1, axis=1) # Add bias term
+        for i in range(self.iterations):
+            predictions = self._sigmoid(np.dot(X_train, self.weights))
+            errors = trainingLabels - predictions
+            gradient = np.dot(X_train.T, errors)
+
+            # Add regularization term to the gradient
+            reg_term = self.lambda_reg * self.weights
+            reg_term[0] = 0 # Don't regularize the bias term
+            gradient -= reg_term
+
+            self.weights += self.learning_rate * gradient
+
+            if i % 100 == 0 and validationData is not None:
+                accuracy = self.evaluate(validationData, validationLabels)
+                self.accuracy_history.append(accuracy)
 
     def save(self, weights_path):
         """
         Saves your model to a .model file
         """
         # "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        with open(weights_path, 'w') as f:
+            json.dump(self.weights.tolist(), f)
 
     def load(self, weights_path):
         """
         Loads your model from a .model file
         """
         # "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        with open(weights_path, 'r') as f:
+            self.weights = np.array(json.load(f))
+
+    def _sigmoid(self, x):
+        return 1 / (1 + np.exp(-x))
+
+    def plot_accuracy(self):
+        """
+        Plots the accuracy history.
+        """
+        plt.figure()
+        plt.plot(range(0, self.iterations, 100), self.accuracy_history)
+        plt.xlabel("Iterations")
+        plt.ylabel("Validation Accuracy")
+        plt.title("Accuracy vs. Iterations")
+        plt.savefig("accuracy_plot.png")
+        plt.show()
